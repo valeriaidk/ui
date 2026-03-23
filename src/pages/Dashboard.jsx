@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react';
+import { Link } from 'react-router-dom';
 import { toast } from 'react-toastify';
 import { useAuth } from '../context/AuthContext';
 import { usuarioService } from '../services/api';
@@ -158,13 +159,16 @@ function Tarjeta({ titulo, valor, color }) {
   );
 }
 
+// Usar <Link> de React Router en lugar de <a href> para evitar recarga completa
+// del navegador al navegar a los servicios. Con <a href>, React se desmontaba
+// y remontaba entero en cada click (comportamiento de "reinicio" visible).
 function ServicioCard({ titulo, descripcion, href, icono }) {
   return (
-    <a href={href} style={styles.servicioCard}>
+    <Link to={href} style={styles.servicioCard}>
       <span style={{ fontSize: '2rem' }}>{icono}</span>
       <strong>{titulo}</strong>
       <span style={{ color: '#64748b', fontSize: '0.875rem' }}>{descripcion}</span>
-    </a>
+    </Link>
   );
 }
 

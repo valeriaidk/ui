@@ -1,4 +1,4 @@
-import { createContext, useContext, useState, useCallback } from 'react';
+import { createContext, useContext, useState, useCallback, useEffect } from 'react';
 
 const AuthContext = createContext(null);
 
@@ -30,6 +30,22 @@ export function AuthProvider({ children }) {
       localStorage.setItem('usuario', JSON.stringify(updated));
       return updated;
     });
+  }, []);
+
+  // Sincronización entre pestañas: cuando el interceptor de api.js (u otra pestaña)
+  // elimina 'jwt' o 'usuario' del localStorage, este listener detecta el cambio y
+  // limpia el estado de React para que la UI refleje el logout sin requerir recarga.
+  // El evento 'storage' solo se dispara en otras pestañas (no en la misma).
+  useEffect(() => {
+    const handleStorage = (e) => {
+      if ((e.key === 'jwt' || e.key === 'usuario') && e.newValue === null) {
+        // Otra pestaña eliminó jwt o usuario → limpiar estado local sin redirigir.
+        // El BrowserRouter de esa pestaña se encargará de la redirección al ver usuario=null.
+        setUsuario(null);
+      }
+    };
+    window.addEventListener('storage', handleStorage);
+    return () => window.removeEventListener('storage', handleStorage);
   }, []);
 
   return (

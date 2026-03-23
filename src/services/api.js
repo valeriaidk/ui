@@ -15,9 +15,16 @@ apiJwt.interceptors.response.use(
   (res) => res,
   (err) => {
     if (err.response?.status === 401) {
+      // Limpiar TODA la sesión — incluyendo `usuario` — antes de redirigir.
+      // Sin esto, AuthContext lee `usuario` del localStorage al recargar,
+      // considera que hay sesión activa y redirige de vuelta a /dashboard,
+      // que vuelve a llamar la API con JWT vencido → loop 401 infinito.
       localStorage.removeItem('jwt');
       localStorage.removeItem('apiKey');
-      window.location.href = '/login';
+      localStorage.removeItem('usuario');
+      // replace() en vez de href: evita que /login quede en el historial
+      // (back-button no vuelve al estado roto) y corta el loop de navegación.
+      window.location.replace('/login');
     }
     return Promise.reject(err);
   }
