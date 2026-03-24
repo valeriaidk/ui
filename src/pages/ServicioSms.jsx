@@ -13,9 +13,20 @@ export default function ServicioSms() {
   const onSubmit = async (data) => {
     setLoading(true);
     setResultado(null);
-    const payload = { to: data.to };
+
+    // Construir payload alineado con el contrato del backend (SmsRequest):
+    //   mode   → "INLINE" o "TEMPLATE" (mayúsculas, requerido)
+    //   to     → número de teléfono
+    //   message → texto del SMS (modo INLINE)
+    //   template → { channel: "SMS", code: "OTP" } (modo TEMPLATE)
+    //   variables → mapa clave-valor (modo TEMPLATE)
+    const payload = {
+      to:   data.to,
+      mode: data.modo === 'template' ? 'TEMPLATE' : 'INLINE',
+    };
+
     if (data.modo === 'template') {
-      payload.template = data.template;
+      payload.template = { channel: 'SMS', code: data.template };
       payload.variables = {};
       if (data.variables) {
         data.variables.split('\n').forEach(line => {
@@ -24,7 +35,8 @@ export default function ServicioSms() {
         });
       }
     } else {
-      payload.mensaje = data.mensaje;
+      // "message" (inglés) — contrato del backend SmsRequest.message
+      payload.message = data.mensaje;
     }
 
     try {
@@ -43,8 +55,11 @@ export default function ServicioSms() {
       <form onSubmit={handleSubmit(onSubmit)} style={styles.form}>
         <div style={styles.campo}>
           <label style={styles.label}>Destinatario</label>
-          <input style={styles.input} placeholder="+51999999999"
-            {...register('to', { required: 'El destinatario es obligatorio' })} />
+          <input
+            style={errors.to ? { ...styles.input, borderColor: '#ef4444' } : styles.input}
+            placeholder="+51999999999"
+            {...register('to', { required: 'El destinatario es obligatorio' })}
+          />
           {errors.to && <span style={styles.error}>{errors.to.message}</span>}
         </div>
 
@@ -65,21 +80,33 @@ export default function ServicioSms() {
         {modo === 'inline' ? (
           <div style={styles.campo}>
             <label style={styles.label}>Mensaje</label>
-            <textarea style={styles.textarea} rows={3} placeholder="Escribe tu mensaje..."
-              {...register('mensaje', { required: 'El mensaje es obligatorio' })} />
+            <textarea
+              style={styles.textarea}
+              rows={3}
+              placeholder="Escribe tu mensaje..."
+              {...register('mensaje', { required: 'El mensaje es obligatorio' })}
+            />
             {errors.mensaje && <span style={styles.error}>{errors.mensaje.message}</span>}
           </div>
         ) : (
           <>
             <div style={styles.campo}>
               <label style={styles.label}>Código de template</label>
-              <input style={styles.input} placeholder="OTP"
-                {...register('template', { required: 'El código de template es obligatorio' })} />
+              <input
+                style={styles.input}
+                placeholder="OTP"
+                {...register('template', { required: 'El código de template es obligatorio' })}
+              />
+              {errors.template && <span style={styles.error}>{errors.template.message}</span>}
             </div>
             <div style={styles.campo}>
               <label style={styles.label}>Variables (una por línea: clave: valor)</label>
-              <textarea style={styles.textarea} rows={4} placeholder={'code: 1234\nminutes: 5\nbrand_app_name: Extech'}
-                {...register('variables')} />
+              <textarea
+                style={styles.textarea}
+                rows={4}
+                placeholder={'code: 1234\nminutes: 5\nbrand_app_name: Extech'}
+                {...register('variables')}
+              />
             </div>
           </>
         )}
@@ -89,12 +116,36 @@ export default function ServicioSms() {
         </button>
       </form>
 
-      {resultado?.ok && (
+      {resultado?.ok && resultado?.data && (
         <div style={styles.exitoso}>
-          ✅ SMS enviado — Referencia: <code>{resultado.referencia}</code>
+          <p style={{ margin: '0 0 0.75rem', fontWeight: 700, color: '#15803d' }}>
+            ✅ SMS enviado correctamente
+          </p>
+          <CampoResultado label="Message ID"   valor={resultado.data.messageId} />
+          <CampoResultado label="Destinatario" valor={resultado.data.to} />
+          <CampoResultado label="Estado"       valor={resultado.data.statusName} />
+          <CampoResultado label="Descripción"  valor={resultado.data.statusDescription} />
+          <CampoResultado label="Plan"         valor={resultado.plan} />
+          <CampoResultado
+            label="Consumo"
+            valor={
+              resultado.limiteMaximo
+                ? `${resultado.consumoActual} / ${resultado.limiteMaximo}`
+                : String(resultado.consumoActual ?? '—')
+            }
+          />
         </div>
       )}
     </Layout>
+  );
+}
+
+function CampoResultado({ label, valor }) {
+  return (
+    <div style={{ display: 'flex', borderBottom: '1px solid #d1fae5', padding: '0.5rem 0' }}>
+      <span style={{ width: '140px', fontWeight: 600, color: '#166534', fontSize: '0.85rem' }}>{label}</span>
+      <span style={{ color: '#1e293b', fontSize: '0.9rem' }}>{valor || '—'}</span>
+    </div>
   );
 }
 
@@ -114,5 +165,5 @@ const styles = {
     alignSelf: 'flex-start' },
   error: { color: '#ef4444', fontSize: '0.8rem' },
   exitoso: { background: '#f0fdf4', border: '1px solid #bbf7d0', borderRadius: '8px',
-    padding: '1rem', marginTop: '1rem', color: '#15803d' },
+    padding: '1rem', marginTop: '1rem' },
 };
