@@ -10,6 +10,7 @@ import ServicioReniec from './pages/ServicioReniec';
 import ServicioSunat from './pages/ServicioSunat';
 import ServicioSms from './pages/ServicioSms';
 import ServicioCorreo from './pages/ServicioCorreo';
+import Docs from './pages/Docs';
 
 function RutaProtegida({ children }) {
   const { usuario } = useAuth();
@@ -21,8 +22,12 @@ function AppRoutes() {
 
   return (
     <Routes>
+      {/* Rutas públicas */}
       <Route path="/login" element={usuario ? <Navigate to="/dashboard" /> : <Login />} />
       <Route path="/registro" element={usuario ? <Navigate to="/dashboard" /> : <Registro />} />
+      <Route path="/docs" element={<Docs />} />
+
+      {/* Rutas protegidas */}
       <Route path="/dashboard" element={<RutaProtegida><Dashboard /></RutaProtegida>} />
       <Route path="/servicios/reniec" element={<RutaProtegida><ServicioReniec /></RutaProtegida>} />
       <Route path="/servicios/sunat" element={<RutaProtegida><ServicioSunat /></RutaProtegida>} />

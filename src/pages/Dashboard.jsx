@@ -7,6 +7,7 @@ import { usuarioService } from '../services/api';
 export default function Dashboard() {
   const { usuario, logout } = useAuth();
   const [resumen, setResumen] = useState(null);
+  const [perfil, setPerfil] = useState(null);
   const [apiKeyVisible, setApiKeyVisible] = useState(null);
   const [cargandoApiKey, setCargandoApiKey] = useState(false);
   const [regenerando, setRegenerando] = useState(false);
@@ -14,6 +15,9 @@ export default function Dashboard() {
   useEffect(() => {
     usuarioService.resumenConsumo()
       .then(res => setResumen(res.data))
+      .catch(() => {});
+    usuarioService.perfil()
+      .then(res => setPerfil(res.data))
       .catch(() => {});
   }, []);
 
@@ -67,6 +71,7 @@ export default function Dashboard() {
       <header style={styles.header}>
         <div style={styles.headerLogo}>
           <span style={styles.logoTexto}>⚡ Extech Utilitarios</span>
+          <Link to="/docs" style={styles.navDocs}>📄 API Docs</Link>
         </div>
         <div style={styles.headerUsuario}>
           <span style={styles.nombreUsuario}>
@@ -135,7 +140,8 @@ export default function Dashboard() {
           </button>
         </div>
 
-        {/* Navegación a servicios */}
+        {/*
+        ── Servicios disponibles (comentado temporalmente) ─────────────────
         <div style={styles.seccion}>
           <h3 style={styles.seccionTitulo}>Servicios disponibles</h3>
           <div style={styles.serviciosGrid}>
@@ -145,7 +151,64 @@ export default function Dashboard() {
             <ServicioCard titulo="Correo" descripcion="Envío de emails" href="/servicios/correo" icono="📧" />
           </div>
         </div>
+        ────────────────────────────────────────────────────────────────── */}
+
+        {/* Información del usuario */}
+        <div style={styles.seccion}>
+          <h3 style={styles.seccionTitulo}>Información del usuario</h3>
+          <div style={styles.infoGrid}>
+            <InfoFila etiqueta="Nombre"
+              valor={perfil?.nombre || usuario?.nombre || '—'} />
+            <InfoFila etiqueta="Apellidos"
+              valor={perfil?.apellido || usuario?.apellido || '—'} />
+            <InfoFila etiqueta="Correo"
+              valor={perfil?.email || usuario?.email || '—'} />
+            <InfoFila etiqueta="Usuario ID"
+              valor={perfil?.usuarioId || usuario?.usuarioId || '—'} />
+            <InfoFila etiqueta="Estado"
+              valor={
+                perfil?.activo != null
+                  ? (perfil.activo === true || perfil.activo === 1 ? 'Activo' : 'Inactivo')
+                  : '—'
+              }
+              destaca={
+                perfil?.activo != null
+                  ? (perfil.activo === true || perfil.activo === 1)
+                  : undefined
+              } />
+            <InfoFila etiqueta="Fecha de ingreso"
+              valor={
+                perfil?.fechaRegistro
+                  ? (() => {
+                      // Tomar solo la parte de fecha (antes de 'T' o espacio)
+                      // y reformatear de yyyy-mm-dd a dd/mm/yyyy
+                      const solo = String(perfil.fechaRegistro).split('T')[0].split(' ')[0];
+                      const [y, m, d] = solo.split('-');
+                      return `${d}/${m}/${y}`;
+                    })()
+                  : '—'
+              } />
+            <InfoFila etiqueta="Plan actual"
+              valor={resumen?.plan || usuario?.plan?.nombre || '—'} />
+          </div>
+        </div>
       </main>
+    </div>
+  );
+}
+
+function InfoFila({ etiqueta, valor, destaca }) {
+  return (
+    <div style={styles.infoFila}>
+      <span style={styles.infoEtiqueta}>{etiqueta}</span>
+      <span style={{
+        ...styles.infoValor,
+        ...(destaca !== undefined
+          ? { color: destaca ? '#16a34a' : '#dc2626', fontWeight: 600 }
+          : {})
+      }}>
+        {valor}
+      </span>
     </div>
   );
 }
@@ -162,12 +225,20 @@ function Tarjeta({ titulo, valor, color }) {
 // Usar <Link> de React Router en lugar de <a href> para evitar recarga completa
 // del navegador al navegar a los servicios. Con <a href>, React se desmontaba
 // y remontaba entero en cada click (comportamiento de "reinicio" visible).
-function ServicioCard({ titulo, descripcion, href, icono }) {
+function ServicioCard({ titulo, descripcion, href, icono, destaca }) {
   return (
-    <Link to={href} style={styles.servicioCard}>
-      <span style={{ fontSize: '2rem' }}>{icono}</span>
-      <strong>{titulo}</strong>
-      <span style={{ color: '#64748b', fontSize: '0.875rem' }}>{descripcion}</span>
+    <Link
+      to={href}
+      style={{
+        ...styles.servicioCard,
+        ...(destaca ? styles.servicioCardDestaca : {}),
+      }}
+    >
+      {/* <span style={{ fontSize: '2rem' }}>{icono}</span> */}
+      <strong style={destaca ? { color: '#2563EB' } : {}}>{titulo}</strong>
+      <span style={{ color: destaca ? '#3b82f6' : '#64748b', fontSize: '0.875rem' }}>
+        {descripcion}
+      </span>
     </Link>
   );
 }
@@ -176,8 +247,11 @@ const styles = {
   pagina: { minHeight: '100vh', background: '#f8fafc', fontFamily: 'system-ui, sans-serif' },
   header: { background: '#fff', borderBottom: '1px solid #e2e8f0', padding: '1rem 2rem',
     display: 'flex', justifyContent: 'space-between', alignItems: 'center' },
-  headerLogo: { display: 'flex', alignItems: 'center' },
+  headerLogo: { display: 'flex', alignItems: 'center', gap: '1.25rem' },
   logoTexto: { fontWeight: 700, fontSize: '1.2rem', color: '#2563EB' },
+  navDocs: { color: '#2563EB', textDecoration: 'none', fontWeight: 600, fontSize: '0.875rem',
+    background: '#eff6ff', padding: '0.25rem 0.75rem', borderRadius: '20px',
+    border: '1px solid #bfdbfe' },
   headerUsuario: { display: 'flex', alignItems: 'center', gap: '1rem' },
   nombreUsuario: { fontWeight: 500, color: '#374151' },
   botonLogout: { padding: '0.4rem 1rem', background: 'none', border: '1.5px solid #d1d5db',
@@ -212,4 +286,11 @@ const styles = {
     border: '1.5px solid #e2e8f0', borderRadius: '10px', textDecoration: 'none',
     color: '#1e293b', fontWeight: 600, transition: 'border-color 0.2s',
     cursor: 'pointer' },
+  servicioCardDestaca: { background: '#eff6ff', border: '1.5px solid #bfdbfe' },
+  infoGrid: { display: 'flex', flexDirection: 'column', gap: '0' },
+  infoFila: { display: 'flex', justifyContent: 'space-between', alignItems: 'center',
+    padding: '0.75rem 0', borderBottom: '1px solid #f1f5f9' },
+  infoEtiqueta: { fontSize: '0.875rem', color: '#64748b', fontWeight: 500 },
+  infoValor: { fontSize: '0.9rem', color: '#1e293b', fontWeight: 500, textAlign: 'right',
+    maxWidth: '60%', wordBreak: 'break-all' },
 };

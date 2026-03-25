@@ -13,6 +13,7 @@ export default function Layout({ titulo, subtitulo, children }) {
           <Link to="/servicios/sunat" style={styles.navLink}>SUNAT</Link>
           <Link to="/servicios/sms" style={styles.navLink}>SMS</Link>
           <Link to="/servicios/correo" style={styles.navLink}>Correo</Link>
+          <Link to="/docs" style={styles.navLinkDocs}>📄 API Docs</Link>
         </nav>
         <div style={styles.usuario}>
           <span style={{ fontSize: '0.875rem', color: '#64748b' }}>
@@ -46,6 +47,9 @@ const styles = {
     whiteSpace: 'nowrap' },
   nav: { display: 'flex', gap: '1.25rem', flex: 1 },
   navLink: { color: '#374151', textDecoration: 'none', fontWeight: 500, fontSize: '0.9rem' },
+  navLinkDocs: { color: '#2563EB', textDecoration: 'none', fontWeight: 600, fontSize: '0.9rem',
+    background: '#eff6ff', padding: '0.25rem 0.75rem', borderRadius: '20px',
+    border: '1px solid #bfdbfe' },
   usuario: { display: 'flex', alignItems: 'center', gap: '0.75rem' },
   botonSalir: { padding: '0.35rem 0.875rem', border: '1.5px solid #d1d5db',
     borderRadius: '6px', background: 'none', cursor: 'pointer', color: '#64748b', fontSize: '0.875rem' },
